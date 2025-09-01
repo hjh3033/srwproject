@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프롬프트 도우미 for NotebookLM</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+        :root {
+            --primary-color: #4285F4; /* Google Blue */
+            --success-color: #34A853; /* Google Green */
+            --background-color: #f8f9fa;
+            --text-color: #202124;
+            --container-bg: #ffffff;
+            --prompt-bg: #f1f3f4;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: var(--container-bg);
+            padding: 30px 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        p {
+            color: #5f6368;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .prompt-layout {
+            display: flex;
+            gap: 25px;
+            align-items: flex-start;
+        }
+
+        .prompt-content {
+            flex: 1;
+            background-color: var(--prompt-bg);
+            border-radius: 8px;
+            padding: 20px;
+            white-space: pre-wrap; /* 줄바꿈을 유지하며 단어가 길면 자동 줄바꿈 */
+            word-wrap: break-word; /* 긴 단어도 강제로 줄바꿈 */
+            font-size: 15px;
+            line-height: 1.6;
+            color: #3c4043;
+            border: 1px solid #e0e0e0;
+        }
+
+        .prompt-action {
+            flex-shrink: 0; /* 버튼 너비가 줄어들지 않도록 설정 */
+        }
+
+        #copy-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+            width: 150px;
+        }
+
+        #copy-button:hover {
+            background-color: #1a73e8;
+        }
+        
+        #copy-button:active {
+            transform: scale(0.98);
+        }
+
+        #copy-button.copied {
+            background-color: var(--success-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>국제 규격 심사 프롬프트</h1>
+        <p>버튼을 클릭하여 프롬프트를 복사하고 NotebookLM으로 바로 이동하세요.</p>
+
+        <div class="prompt-layout">
+            <pre class="prompt-content" id="prompt-text">아래 TDS를 소스 자료의 규격과 비교해서 표로 정리해줘. 표에는 TDS 스펙, 관련 규격, 규격 조건, 부합 여부를 포함해줘.
+
+---
+[여기에 제품 TDS 내용을 붙여넣으세요]
+---</pre>
+            <div class="prompt-action">
+                <button id="copy-button">복사하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const NOTEBOOKLM_URL = 'https://notebooklm.google.com/notebook/3bd88b8e-36dd-4a9a-a957-41dc063274bb';
+        
+        const copyButton = document.getElementById('copy-button');
+        const promptTextElement = document.getElementById('prompt-text');
+
+        copyButton.addEventListener('click', () => {
+            const promptText = promptTextElement.innerText;
+
+            navigator.clipboard.writeText(promptText)
+                .then(() => {
+                    const originalText = copyButton.innerText;
+                    copyButton.innerText = '복사 완료!';
+                    copyButton.classList.add('copied');
+
+                    window.open(NOTEBOOKLM_URL, '_blank');
+
+                    setTimeout(() => {
+                        copyButton.innerText = originalText;
+                        copyButton.classList.remove('copied');
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('Clipboard copy failed: ', err);
+                    alert('클립보드 복사에 실패했습니다. 브라우저 설정을 확인해주세요.');
+                });
+        });
+    </script>
+
+</body>
+</html>
