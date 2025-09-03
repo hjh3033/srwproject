@@ -1,0 +1,58 @@
+{
+  "profile_metadata": {
+    "name": "슈로대1",
+    "created_at": "2025-09-03T21:49:36.957501",
+    "version": "1.0",
+    "description": "매크로 자동화 트리거 프로필"
+  },
+  "triggers": [
+    {
+      "id": 1,
+      "name": "재도전 승인",
+      "enabled": true,
+      "trigger_image_path": "triggers\\trigger_20250903_214720.png",
+      "action_type": "click",
+      "click_coordinates": {
+        "x": 571,
+        "y": 372
+      },
+      "recognition_settings": {
+        "method": "template",
+        "confidence_threshold": 0.85,
+        "search_roi": null,
+        "multi_scale": false,
+        "multi_scale_range": [
+          0.8,
+          1.2,
+          10
+        ]
+      },
+      "ocr_roi": null,
+      "post_action_delay_ms": 2000
+    },
+    {
+      "id": 2,
+      "name": "배틀리절트",
+      "enabled": true,
+      "trigger_image_path": "triggers\\trigger_20250903_214905.png",
+      "action_type": "click",
+      "click_coordinates": {
+        "x": 462,
+        "y": 96
+      },
+      "recognition_settings": {
+        "method": "template",
+        "confidence_threshold": 0.85,
+        "search_roi": null,
+        "multi_scale": false,
+        "multi_scale_range": [
+          0.8,
+          1.2,
+          10
+        ]
+      },
+      "ocr_roi": null,
+      "post_action_delay_ms": 2000
+    }
+  ]
+}
