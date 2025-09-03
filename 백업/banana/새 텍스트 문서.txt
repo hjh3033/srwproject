@@ -1,0 +1,577 @@
+Gemini 2.5 Flash Image 공식 사용 가이드
+
+모델 개요
+
+Gemini 2.5 Flash Image (별명: nano-banana)는 Google의 최신 이미지 생성 및 편집 모델로, 낮은 지연시간과 강력한 창작 제어 기능을 제공합니다. 이 모델은 Gemini API, Google AI Studio, Vertex AI를 통해 현재 프리뷰로 제공됩니다.
+
+주요 기능
+
+
+
+
+
+멀티이미지 융합: 여러 이미지를 하나의 완성된 새로운 시각적 결과물로 결합
+
+
+
+캐릭터 일관성: 여러 프롬프트와 편집에서 동일한 캐릭터나 객체의 외형 유지
+
+
+
+정밀 편집: 자연어를 통한 타겟 변환 및 정밀한 로컬 편집
+
+
+
+세계 지식 활용: Gemini의 세계 지식을 활용한 의미적 이해
+
+가격 정보
+
+Gemini 2.5 Flash Image는 100만 출력 토큰당 $30.00으로 가격이 책정되며, 각 이미지는 1290 출력 토큰(이미지당 $0.039)입니다.
+
+
+
+1. 텍스트-투-이미지 생성
+
+Python 공식 코드 예제
+
+from google import genai
+from google.genai import types
+from PIL import Image
+from io import BytesIO
+
+client = genai.Client()
+
+# 텍스트에서 이미지 생성
+contents = ('Hi, can you create a 3d rendered image of a pig '
+           'with wings and a top hat flying over a happy '
+           'futuristic scifi city with lots of greenery?')
+
+response = client.models.generate_content(
+    model="gemini-2.5-flash-image-preview",
+    contents=contents,
+    config=types.GenerateContentConfig(
+        response_modalities=['TEXT', 'IMAGE']
+    )
+)
+
+for part in response.candidates[0].content.parts:
+    if part.text is not None:
+        print(part.text)
+    elif part.inline_data is not None:
+        image = Image.open(BytesIO(part.inline_data.data))
+        image.save('generated_image.png')
+        image.show()
+
+
+실사형 이미지 프롬프트 템플릿
+
+효과적인 Gemini 2.5 Flash Image 생성의 핵심 원칙: 키워드를 나열하지 말고 장면을 설명하세요.
+
+A photorealistic [camera distance] of [subject], [action/expression], 
+set in [environment]. The scene is illuminated by [lighting type], 
+creating a [mood] atmosphere. Shot with [camera/lens specs], 
+emphasizing [key visual elements]. 
+
+
+예시:
+
+A photorealistic close-up portrait of an elderly Japanese ceramicist 
+with deep, sun-etched wrinkles and a warm, knowing smile. He is carefully 
+inspecting a freshly glazed tea bowl. The setting is his rustic, 
+sun-drenched workshop with pottery wheels and shelves of clay pots 
+in the background. The scene is illuminated by soft, golden hour light 
+streaming through a window, highlighting the fine texture of the clay 
+and the fabric of his apron. Captured with an 85mm portrait lens, 
+resulting in a soft, blurred background (bokeh).
+
+
+
+
+2. 이미지 편집 (Image + Text-to-Image)
+
+기존 이미지 편집 코드
+
+from google import genai
+from google.genai import types
+from PIL import Image
+from io import BytesIO
+import PIL.Image
+
+# 이미지 로드
+image = PIL.Image.open('/path/to/image.png')
+client = genai.Client()
+
+# 편집 프롬프트
+text_input = ('Hi, This is a picture of me. '
+              'Can you add a llama next to me?')
+
+response = client.models.generate_content(
+    model="gemini-2.5-flash-image-preview",
+    contents=[text_input, image],
+    config=types.GenerateContentConfig(
+        response_modalities=['TEXT', 'IMAGE']
+    )
+)
+
+for part in response.candidates[0].content.parts:
+    if part.text is not None:
+        print(part.text)
+    elif part.inline_data is not None:
+        image = Image.open(BytesIO(part.inline_data.data))
+        image.save('edited_image.png')
+
+
+정밀 편집 프롬프트 예시
+
+모델은 이미지 배경 흐리기, 티셔츠의 얼룩 제거, 사진에서 사람 전체 제거, 피사체의 자세 변경, 흑백 사진에 색상 추가 등이 가능합니다.
+
+제품 편집 예시:
+
+Using the provided image, change only the product positioning to showcase 
+it more prominently. Add professional studio lighting that highlights 
+the product's features while maintaining the original person's pose 
+and expression. Create an elegant, minimalist background that doesn't 
+distract from both the person and the product.
+
+
+캐릭터 일관성 유지:
+
+Keep the same person from the provided image exactly as they are, 
+but place them in a modern coffee shop setting. Maintain their 
+facial features, hair, clothing, and pose precisely while changing 
+only the background to a warm, inviting café atmosphere with 
+natural lighting.
+
+
+
+
+3. 다중 이미지 융합
+
+Gemini 2.5 Flash Image는 여러 입력 이미지를 이해하고 병합할 수 있어, 객체를 장면에 배치하거나 색상 구성이나 질감으로 공간을 재스타일링하고 단일 프롬프트로 이미지를 융합할 수 있습니다.
+
+다중 이미지 프롬프트 예시
+
+# 여러 이미지와 프롬프트로 새로운 이미지 생성
+image1 = PIL.Image.open('/path/to/product.png')
+image2 = PIL.Image.open('/path/to/background.png')
+
+text_input = ('Merge these images to create a professional product showcase. 
+              Place the product from the first image into the elegant setting 
+              from the second image, ensuring natural lighting and realistic 
+              shadows that match the environment.')
+
+response = client.models.generate_content(
+    model="gemini-2.5-flash-image-preview",
+    contents=[text_input, image1, image2],
+    config=types.GenerateContentConfig(
+        response_modalities=['TEXT', 'IMAGE']
+    )
+)
+
+
+
+
+4. 대화형 이미지 생성 및 편집
+
+Gemini은 대화형으로 이미지를 생성하고 처리할 수 있으며, 여러 턴에 걸쳐 점진적으로 이미지를 개선하여 완벽한 이미지가 될 때까지 작은 조정을 할 수 있습니다.
+
+반복 편집 예시
+
+Turn 1: "Remove the door mirror."
+Turn 2: "Make the landscape snowy and mountainous."  
+Turn 3: "Make her hair dyed cool blond at the top and magenta at the bottom."
+Turn 4: "She is wearing a yellow and dark blue flannel shirt."
+
+
+
+
+5. 프롬프트 작성 모범 사례
+
+핵심 원칙
+
+
+
+
+
+서술적 설명: 키워드를 나열하지 말고 장면을 설명하세요. 서술적 단락이 연결되지 않은 단어 목록보다 항상 더 나은, 더 일관된 이미지를 생성합니다.
+
+
+
+사진 용어 활용: 사실적인 이미지를 위해서는 사진 용어를 사용하세요.
+
+사진 스타일 프롬프트 구조
+
+A [shot type] photo of [subject] [action/state], [environment details].
+[Lighting description] with [camera specs] creating [visual effects].
+
+
+예술/일러스트 스타일
+
+A [art medium] of [subject] in the style of [art movement/artist],
+featuring [composition details] with [color palette] and [texture details].
+
+
+제품/마케팅 이미지
+
+A professional product photography shot of [product] being [interaction] 
+by [person description], shot in [lighting style] with [background type]. 
+The composition emphasizes [key features] while maintaining [aesthetic goal].
+
+
+
+
+6. 지원되는 이미지 모드
+
+Gemini은 프롬프트 구조와 컨텍스트에 따라 다른 이미지 상호작용 모드를 지원합니다:
+
+
+
+
+
+텍스트-투-이미지: 텍스트 설명으로부터 고품질 이미지 생성
+
+
+
+이미지+텍스트-투-이미지: 이미지 편집 및 수정
+
+
+
+다중이미지-투-이미지: 장면 구성 및 스타일 전환
+
+
+
+반복 개선: 대화를 통한 점진적 이미지 완성
+
+
+
+고화질 텍스트 렌더링: 로고, 다이어그램, 포스터에 적합한 읽기 쉽고 잘 배치된 텍스트가 포함된 이미지 정확 생성
+
+
+
+7. JavaScript/TypeScript 예제
+
+기본 이미지 생성
+
+import { GoogleGenAI, Modality } from "@google/genai";
+import * as fs from "node:fs";
+
+async function generateImage() {
+    const ai = new GoogleGenAI({});
+    
+    const prompt = "Create a picture of a nano banana dish in a fancy restaurant with a Gemini theme";
+    
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-image-preview",
+        contents: prompt,
+        config: {
+            responseModalities: [Modality.TEXT, Modality.IMAGE],
+        }
+    });
+    
+    for (const part of response.candidates[0].content.parts) {
+        if (part.text) {
+            console.log(part.text);
+        } else if (part.inlineData) {
+            const imageData = part.inlineData.data;
+            const buffer = Buffer.from(imageData, "base64");
+            fs.writeFileSync("generated_image.png", buffer);
+            console.log("Image saved as generated_image.png");
+        }
+    }
+}
+
+
+이미지 편집 예제
+
+async function editImage() {
+    const ai = new GoogleGenAI({});
+    
+    // 이미지 로드
+    const imagePath = "path/to/image.png";
+    const imageData = fs.readFileSync(imagePath);
+    const base64Image = imageData.toString("base64");
+    
+    const contents = [
+        { text: "Can you add a llama next to the image?" },
+        {
+            inlineData: {
+                mimeType: "image/png",
+                data: base64Image,
+            },
+        },
+    ];
+    
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash-image-preview",
+        contents: contents,
+        config: {
+            responseModalities: [Modality.TEXT, Modality.IMAGE],
+        },
+    });
+    
+    // 결과 처리
+    for (const part of response.candidates[0].content.parts) {
+        if (part.text) {
+            console.log(part.text);
+        } else if (part.inlineData) {
+            const buffer = Buffer.from(part.inlineData.data, "base64");
+            fs.writeFileSync("edited_image.png", buffer);
+        }
+    }
+}
+
+
+
+
+8. 실제 활용 프롬프트 예시 (한국어)
+
+
+
+참고: 최적의 성능을 위해서는 영어 프롬프트 사용이 권장되지만, 한국어로도 충분히 좋은 결과를 얻을 수 있습니다.
+
+제품 카탈로그 생성
+
+비즈니스 정장을 입은 젊은 직장 여성이 무선 블루투스 이어폰을 손에 들고 있는 
+전문적인 제품 사진을 만들어주세요. 부드러운 스튜디오 조명과 깔끔한 흰색 배경으로 
+촬영한 느낌으로 해주세요. 이어폰의 세련된 디자인과 프리미엄 소재를 강조하면서도 
+친근하고 라이프스타일 지향적인 미학을 유지해주세요.
+
+
+K-뷰티 제품 광고
+
+한국의 젊은 여성 모델이 스킨케어 제품을 사용하는 모습을 담은 고급스러운 
+뷰티 광고 이미지를 만들어주세요. 자연스러운 한국식 메이크업과 깔끔한 
+흰색 의상을 입고, 따뜻한 자연광이 들어오는 모던한 욕실 환경에서 촬영한 
+느낌으로 해주세요. 제품의 텍스처와 투명함이 잘 드러나도록 해주세요.
+
+
+캐릭터 스토리텔링
+
+1960년대 레코딩 스튜디오의 한 장면을 담은 클래식하고 빛바랜 사진을 
+만들어주세요. 두 명의 파란색 캐릭터가 컨트롤룸에 있는 모습으로, 
+진공관의 따뜻한 불빛과 복잡한 대형 믹싱 콘솔로 둘러싸인 환경에서요. 
+더 큰 파란색 캐릭터는 머리에 살짝 비스듬히 놓인 큰 헤드폰을 쓰고 
+방음유리 너머 라이브룸의 뮤지션을 평화롭게 바라보고 있어요.
+
+
+브랜드 일관성 유지 편집
+
+이 이미지를 프리미엄 라이프스타일 광고로 변환해주세요. 사람은 자신감 있는 
+포즈와 전문적인 의상을 그대로 유지하되, 향상된 조명과 배치를 통해 제품이 
+포커스가 되도록 해주세요. 혁신과 기술을 암시하는 은은한 배경 요소들을 추가하고, 
+전체적인 브랜드 미학에 맞는 색상 팔레트를 사용해주세요.
+
+
+환경 변경 편집
+
+제공된 이미지의 사람을 완전히 그대로 유지하되, 햇살이 비치는 모던한 
+카페 환경에 배치해주세요. 얼굴 특징, 헤어스타일, 의상, 포즈를 정확히 
+유지하면서 배경만 자연스러운 아침 햇살이 들어오는 따뜻하고 매력적인 
+카페 분위기로 변경해주세요.
+
+
+한국 전통 요소 활용
+
+한복을 입은 우아한 한국 여성이 전통 한옥의 마루에서 차를 우리는 모습을 
+담은 포트레이트를 만들어주세요. 은은한 황금빛 햇살이 창호지를 통해 들어와 
+한복의 섬세한 자수와 차 도구들의 질감을 아름답게 비추도록 해주세요. 
+85mm 렌즈로 촬영한 듯한 부드러운 보케 효과로 배경을 처리해주세요.
+
+
+음식 사진 (K-푸드)
+
+김이 모락모락 나는 따뜻한 비빔밥 한 그릇의 클로즈업 사진을 만들어주세요. 
+신선한 나물들의 다채로운 색상과 윤기나는 고추장의 붉은빛이 잘 드러나도록 
+매크로 렌즈로 촬영한 느낌으로 해주세요. 자연스러운 상단 조명으로 각 재료의 
+질감과 신선함을 강조하고, 깔끔한 흰색 그릇과 나무 식탁이 배경에 보이도록 해주세요.
+
+
+패션 스타일링
+
+서울 강남의 현대적인 거리를 배경으로 한 젊은 한국 남성의 스트리트 패션 
+포트레이트를 만들어주세요. 트렌디한 오버핏 코트와 깔끔한 스니커즈를 
+착용하고, 자신감 있는 표정으로 걸어가는 모습이요. 도시의 네온사인들이 
+은은하게 보케 처리된 배경으로, 35mm 렌즈로 촬영한 자연스러운 거리 
+사진 느낌으로 해주세요.
+
+
+계절감 있는 이미지
+
+가을 단풍이 아름다운 경복궁 경내에서 커플이 손을 잡고 걷는 모습의 
+로맨틱한 사진을 만들어주세요. 따뜻한 오렌지와 노란색의 단풍잎들이 
+바닥에 깔려있고, 부드러운 황금빛 오후 햇살이 고궁의 전통 건축물과 
+한복을 입은 두 사람을 아름답게 비춰주는 장면으로 해주세요.
+
+
+제품 편집 - 배경 교체
+
+이 제품 이미지에서 기존 배경을 제거하고 고급스러운 대리석 표면이 있는 
+미니멀한 스튜디오 환경으로 교체해주세요. 제품의 색상과 질감은 그대로 
+유지하면서 전문적인 상품 사진 느낌이 나도록 소프트박스 조명 효과를 
+추가해주세요. 은은한 그림자가 자연스럽게 떨어지도록 해주세요.
+
+
+라이프스타일 편집
+
+이 사진의 사람과 포즈는 완전히 그대로 유지하되, 배경을 아늑한 북카페로 
+바꿔주세요. 따뜻한 우드톤의 책장들과 빈티지한 가구들이 보이는 공간에서 
+자연스러운 창가 조명이 들어오는 분위기로 만들어주세요. 사람의 표정, 
+헤어스타일, 의상은 정확히 동일하게 유지해주세요.
+
+
+
+
+9. 모델 접근 방법
+
+Google AI Studio
+
+
+
+
+
+브라우저에서 직접 테스트: https://aistudio.google.com/
+
+
+
+Build 모드에서 "Build me an image editing app that lets a user upload an image and apply different filters" 같은 프롬프트로 즉시 앱 생성 가능
+
+API 접근
+
+
+
+
+
+모델명: gemini-2.5-flash-image-preview
+
+
+
+필수 설정: response_modalities=['TEXT', 'IMAGE']
+
+
+
+지원 언어: 최적 성능을 위해 영어(EN), 스페인어(es-MX), 일본어(ja-JP), 중국어(zh-CN), 힌디어(hi-IN) 사용 권장
+
+
+
+10. 제한사항 및 주의사항
+
+현재 제한사항
+
+
+
+
+
+이미지 생성이 항상 트리거되지 않을 수 있음: 모델이 텍스트만 출력할 수 있으므로 "generate an image", "provide images as you go along" 등으로 명시적 요청
+
+
+
+오디오 또는 비디오 입력은 지원하지 않음
+
+
+
+작은 얼굴, 정확한 맞춤법, 이미지의 세부 사항에서 여전히 어려움을 겪을 수 있음
+
+안전성 기능
+
+
+
+
+
+Gemini 2.5 Flash Image로 생성되거나 편집된 모든 이미지에는 보이지 않는 SynthID 디지털 워터마크가 포함
+
+
+
+11. REST API 예제
+
+cURL을 통한 이미지 생성
+
+curl -s -X POST \
+"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent" \
+-H "x-goog-api-key: $GEMINI_API_KEY" \
+-H "Content-Type: application/json" \
+-d '{
+  "contents": [{
+    "parts": [
+      {"text": "A professional product photo of a wireless earphone with premium lighting"}
+    ]
+  }],
+  "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}
+}'
+
+
+이미지 편집 REST API
+
+IMG_PATH=/path/to/your/image.jpeg
+IMG_BASE64=$(base64 -w0 "$IMG_PATH")
+
+curl -X POST \
+"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent" \
+-H "x-goog-api-key: $GEMINI_API_KEY" \
+-H 'Content-Type: application/json' \
+-d "{
+  \"contents\": [{
+    \"parts\": [
+      {\"text\": \"Remove the background and replace with a professional studio setting\"},
+      {
+        \"inline_data\": {
+          \"mime_type\": \"image/jpeg\",
+          \"data\": \"$IMG_BASE64\"
+        }
+      }
+    ]
+  }],
+  \"generationConfig\": {\"responseModalities\": [\"TEXT\", \"IMAGE\"]}
+}"
+
+
+
+
+12. 프롬프트 최적화 팁
+
+고품질 결과를 위한 키워드
+
+
+
+
+
+일반 수식어: high-quality, beautiful, stylized
+
+
+
+사진: 4K, HDR, Studio Photo
+
+
+
+아트/일러스트: by a professional, detailed
+
+카메라 설정별 프롬프트
+
+
+
+
+
+인물 사진: Prime lens, 24-35mm, depth of field, black and white film
+
+
+
+제품/정물: Macro lens, 60-105mm, high detail, controlled lighting
+
+
+
+풍경: Wide-angle, 10-24mm, long exposure, sharp focus
+
+
+
+액션/동작: Telephoto, 100-400mm, fast shutter speed, motion tracking
+
+효과적인 편집 프롬프트 구조
+
+[유지할 요소 명시] + [변경할 요소 명시] + [원하는 결과 설명]
+
+예시:
+"Keep the woman's pose and expression exactly the same, but change 
+the background to a modern office setting and enhance the lighting 
+to create a more professional atmosphere."
+
+
+이 가이드는 Google 공식 개발자 문서와 AI Studio 예제를 기반으로 작성되었으며, 실제 프로덕션 환경에서 바로 활용할 수 있는 검증된 코드와 프롬프트를 포함하고 있습니다.

@@ -1,0 +1,85 @@
+ScienceON API 크롤링 CLI 도구 개발 PRD
+1. 프로젝트 목표 (Project Goal) 🎯
+ScienceON API Gateway에 접속하여 사용자가 지정한 조건으로 데이터를 검색하고, 서버로부터 받은 **XML 응답을 수정 없이 그대로 출력(Raw XML Output)**하는 명령줄 인터페이스(CLI) 도구를 개발한다.
+
+2. 주요 기능 (Key Features) ✨
+동적 API 요청 기능: 사용자가 CLI 실행 시 인자(Argument)를 통해 검색 대상(target), 검색어(searchQuery), 정렬 방식(sortField) 등 API 파라미터를 직접 지정할 수 있다.
+
+자동 토큰 관리:
+
+최초 실행 시 제공된 인증 정보를 바탕으로 액세스 토큰과 리프레시 토큰을 자동으로 발급받아 저장한다.
+
+액세스 토큰 만료 시(2시간 경과), 저장된 리프레시 토큰을 사용해 새로운 액세스 토큰을 자동으로 재발급 받는다.
+
+
+리프레시 토큰까지 만료된 경우(2주 경과), 최초 인증 절차를 다시 수행한다.
+
+
+Raw XML 출력: API 서버로부터 받은 응답을 파싱하거나 가공하지 않고, 원본 XML 문자열 그대로 터미널에 출력한다.
+
+
+오류 처리: API 요청 실패 시, ScienceON이 반환하는 오류 코드와 메시지를 XML 또는 JSON 형식 그대로 출력하여 사용자가 원인을 파악할 수 있도록 한다.
+
+
+3. 기술적 요구사항 (Technical Requirements) 🔧
+인증 파라미터:
+
+ClientID: a3af8ca7118045c1ffa6849386deb1949139b5a704becf44d1816b6a59b82f27
+
+인증키(암호화 키): eaffc952305e416eae9de5c09b84af21
+
+MAC 주소: 04-D9-F5-1F-4C-C2
+
+참고: 위 정보는 소스 코드에 하드코딩하지 않고, 환경 변수나 별도의 설정 파일을 통해 안전하게 관리해야 한다.
+
+API 엔드포인트:
+
+
+토큰 발급/재발급: https://apigateway.kisti.re.kr/tokenrequest.do 
+
+
+데이터 요청: https://apigateway.kisti.re.kr/openapicall.do 
+
+최초 토큰 발급 로직:
+
+
+mac_address와 현재 시간(datetime)을 포함한 JSON 객체를 생성한다.
+
+이 JSON 데이터를 
+
+인증키를 사용하여 AES256 방식으로 암호화한다.
+
+암호화된 결과물을 URIEncoding하여 
+
+accounts 파라미터 값으로 사용한다.
+
+
+요청 예시: .../tokenrequest.do?accounts=[암호화된 문자열]&client_id=[본인 ClientID] 
+
+데이터 요청 파라미터:
+
+
+client_id, token, action, target, searchQuery는 필수 파라미터로 처리해야 한다.
+
+
+
+searchQuery에 들어가는 JSON 문자열은 반드시 URI 인코딩 처리를 해야 한다.
+
+
+4. 데이터 흐름 (Data Flow) 🌊
+실행: 사용자가 CLI를 통해 검색 인자(예: target=ARTI, searchQuery={"BI":"인공지능"})와 함께 스크립트를 실행한다.
+
+토큰 유효성 검사: 스크립트는 내부에 저장된 액세스 토큰의 만료 시간을 확인한다.
+
+토큰 발급/갱신:
+
+액세스 토큰 유효: 4번 단계로 진행한다.
+
+
+액세스 토큰 만료, 리프레시 토큰 유효: 리프레시 토큰을 이용해 새로운 액세스 토큰을 발급받고 저장한다.
+
+모든 토큰 만료/없음: 기술적 요구사항의 '최초 토큰 발급 로직'에 따라 새로운 토큰들을 발급받고 저장한다.
+
+API 호출: 유효한 액세스 토큰과 사용자가 입력한 인자들을 조합하여 최종 Request URL을 생성하고 API 서버에 GET 요청을 보낸다.
+
+결과 반환: API 서버로부터 받은 HTTP 응답의 Body에 포함된 XML 데이터를 그대로 터미널에 출력하고 프로세스를 종료한다.
